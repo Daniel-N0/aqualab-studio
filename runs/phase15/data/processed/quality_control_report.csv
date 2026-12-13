@@ -1,0 +1,9 @@
+metric,count
+records_before,897
+records_after,895
+ineligible_records,0
+duplicate_records_removed,2
+duplicate_candidate_records,4
+flagged_records,3
+flagged_records_retained,3
+segments,8

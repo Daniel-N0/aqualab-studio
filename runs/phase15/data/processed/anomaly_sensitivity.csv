@@ -1,0 +1,3 @@
+variant,clean_records,segments,valid_windows,mean_window_do,median_window_do
+main_keep_flags,895,8,751,8.116426819795826,8.128083333333334
+exclude_flagged_rows,892,11,702,8.121738841405508,8.150083333333335

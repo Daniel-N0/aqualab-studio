@@ -1,0 +1,14 @@
+source: data/source/aggregated_data (1).csv
+interval_minutes: 5
+window_size: 24
+stride: 1
+seed: 42
+k_values: [2, 3, 4]
+primary_k: 3
+n_init: 10
+glcm_levels: 32
+glcm_distance: 1
+glcm_variance_tolerance: 1.0e-12
+glcm_invariance_atol: 1.0e-12
+angles_degrees: [0, 45, 90, 135]
+subset_sizes: [100, 500]

@@ -1,0 +1,46 @@
+{
+  "eda": {
+    "records": 897,
+    "columns": 26,
+    "unique_timestamps": 895,
+    "nodes": 1,
+    "duplicate_keys": 2,
+    "duplicate_candidate_records": 4,
+    "segments": 8,
+    "missing_values": 0,
+    "nonfinite_numeric_values": 0,
+    "invalid_timestamps": 0,
+    "iqr_review_flags": 406,
+    "time_gaps": 7
+  },
+  "quality_control": {
+    "records_before": 897,
+    "records_after": 895,
+    "ineligible_records": 0,
+    "duplicate_records_removed": 2,
+    "duplicate_candidate_records": 4,
+    "flagged_records": 3,
+    "flagged_records_retained": 3,
+    "segments": 8
+  },
+  "experiment": {
+    "valid_windows": 751,
+    "nonoverlapping_windows": 34,
+    "glcm_sample_counts": {
+      "overlapping": 751,
+      "without_anomalies": 702,
+      "nonoverlapping": 34
+    },
+    "shared_points_between_neighbors": 23,
+    "shared_fraction_between_neighbors": 0.9583333333333334,
+    "subset_counts": {
+      "100": 100,
+      "500": 500,
+      "all": 751
+    },
+    "missing_primary_features": 0
+  },
+  "rgb_images": 751,
+  "segmentation_evaluations": 2253,
+  "glcm_window_source_pairs": 2253
+}

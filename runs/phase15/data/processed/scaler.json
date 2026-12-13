@@ -1,0 +1,22 @@
+{
+  "mode": "global_per_channel_from_cleaned_data",
+  "channels": {
+    "do_mean": [
+      2.407,
+      13.027
+    ],
+    "temp_mean": [
+      23.05,
+      33.1
+    ],
+    "ph_mean": [
+      7.194,
+      10.331
+    ]
+  },
+  "range": [
+    -1,
+    1
+  ],
+  "constant_channel_value": 0
+}

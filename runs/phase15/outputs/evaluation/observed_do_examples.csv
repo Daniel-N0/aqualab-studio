@@ -1,0 +1,3 @@
+category,reference_quantile,quantile_do,window_id,actual_do,segment_id
+DO relatif rendah,0.1,7.475291666666666,W0141,7.475291666666666,S002
+DO relatif tinggi,0.9,8.829083333333333,W0231,8.829083333333333,S003

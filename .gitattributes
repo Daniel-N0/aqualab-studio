@@ -1,0 +1,13 @@
+# Identitas Fase 15 dihitung dari byte sumber, konfigurasi dan CSV asli.
+* text=auto eol=lf
+/config.yaml -text whitespace=cr-at-eol
+/run_pipeline.py -text whitespace=cr-at-eol
+/src/*.py -text whitespace=cr-at-eol
+/src/gui_phase15.json -text whitespace=cr-at-eol
+/data/source/** -text whitespace=cr-at-eol
+/runs/phase15/** -text whitespace=cr-at-eol
+/notebooks/** -text whitespace=cr-at-eol
+*.png binary
+*.jpg binary
+*.npz binary
+*.ttf binary

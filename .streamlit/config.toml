@@ -1,0 +1,34 @@
+[theme]
+base = "dark"
+primaryColor = "#93CCFF"
+backgroundColor = "#101418"
+secondaryBackgroundColor = "#1E2329"
+textColor = "#E2E8F0"
+borderColor = "#2B323B"
+baseRadius = "small"
+font = "Instrument Sans, sans-serif"
+codeFont = "Fragment Mono, monospace"
+baseFontSize = 14
+
+[[theme.fontFaces]]
+family = "Instrument Sans"
+url = "app/static/instrumentsans.ttf"
+style = "normal"
+weight = "400 700"
+
+[[theme.fontFaces]]
+family = "Fragment Mono"
+url = "app/static/fragmentmono.ttf"
+style = "normal"
+weight = 400
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+address = "127.0.0.1"
+enableStaticServing = true
+maxUploadSize = 10
+
+[browser]
+gatherUsageStats = false
