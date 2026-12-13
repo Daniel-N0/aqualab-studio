@@ -12,7 +12,7 @@ from src.data_processing import CHANNELS, LABELS
 PRIMARY = "#93CCFF"
 INK = "#E2E8F0"
 LINE = "#2B323B"
-PALETTE = ("#93CCFF", "#F3B86C", "#65D9C2")
+PALETTE = ("#FF9092", "#64DEB3", "#93CCFF")
 CLUSTERS = ("#38BDF8", "#34D399", "#FBBF24", "#A78BFA")
 CLUSTER_RGB = np.array([tuple(bytes.fromhex(color[1:])) for color in CLUSTERS], dtype=np.uint8)
 UNITS = dict(zip(CHANNELS, ("mg/L", "°C", "tanpa satuan"), strict=True))
@@ -131,10 +131,10 @@ def window_chart(values, row, index, limits, *, normalized=False):
     timestamps = pd.date_range(row.start_timestamp, row.end_timestamp, periods=len(values)).strftime("%Y-%m-%d %H:%M:%S")
     frame = pd.DataFrame({"step": np.arange(1, len(values) + 1), "timestamp": timestamps, "value": values})
     unit = "Nilai Min–Max" if normalized else UNITS[channel]
-    line = alt.Chart(frame).mark_line(point=True, color=PALETTE[index], clip=True).encode(
-        x=alt.X("step:Q", title="Timestep", axis=alt.Axis(values=[1, 6, 12, 18, len(values)])),
+    line = alt.Chart(frame).mark_line(point=alt.OverlayMarkDef(color=PALETTE[index]), color=PALETTE[index], clip=True).encode(
+        x=alt.X("step:Q", title="Urutan pengamatan", axis=alt.Axis(values=[1, 6, 12, 18, len(values)])),
         y=alt.Y("value:Q", title=unit, scale=alt.Scale(domain=limits, nice=False, zero=False)),
-        tooltip=[alt.Tooltip("step:Q", title="Timestep"), alt.Tooltip("timestamp:N", title="Timestamp"),
+        tooltip=[alt.Tooltip("step:Q", title="Urutan pengamatan"), alt.Tooltip("timestamp:N", title="Waktu"),
                  alt.Tooltip("value:Q", title=unit, format=".5f")])
     return chart_style(line.properties(height=145))
 
@@ -149,8 +149,8 @@ def heatmap(values, domain, *, probability=False):
     title = "Probabilitas" if probability else "GASF"
     scale = alt.Scale(domain=domain, scheme="blues" if probability else "redblue", reverse=not probability)
     base = alt.Chart(data).encode(
-        x=alt.X("j:O", title="Level tetangga (j)" if probability else "Timestep j", axis=alt.Axis(values=ticks, labelAngle=0)),
-        y=alt.Y("i:O", title="Level referensi (i)" if probability else "Timestep i", axis=alt.Axis(values=ticks)))
+        x=alt.X("j:O", title="Level tetangga (j)" if probability else "Indeks waktu j", axis=alt.Axis(values=ticks, labelAngle=0)),
+        y=alt.Y("i:O", title="Level referensi (i)" if probability else "Indeks waktu i", axis=alt.Axis(values=ticks)))
     cells = base.mark_rect().encode(color=alt.Color("value:Q", title=title, scale=scale,
                                                    legend=alt.Legend(gradientLength=105, orient="right")),
                                     tooltip=["i:O", "j:O", alt.Tooltip("value:Q", title=title, format=".5f")])

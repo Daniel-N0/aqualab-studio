@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from app import NAVIGATION
+from app import MENUS
 from src.demo_workspace import DatasetInput, RunLibrary, inspect_dataset
 from src.gui_views import format_value
 
@@ -23,11 +23,11 @@ def widget(group, label):
     return next(item for item in group if item.label == label)
 
 
-def navigate(app, target):
-    key = next(key for entries in NAVIGATION.values() for route, _, key, _ in entries if route == target)
-    app.button(key=f"nav_{key}").click().run()
-    assert app.session_state["navigation"] == target
+def open_detail(app, key):
+    menu = next(group for group, options in MENUS.items() if key in options)
+    widget(app.menu_button, menu).click(key).run()
     assert not app.exception
+    assert app.session_state["view"] == key
     return app
 
 
@@ -54,62 +54,108 @@ def test_invalid_csv_rejected(data):
         inspect_dataset(DatasetInput("salah.csv", data), RunLibrary(PROJECT).config)
 
 
-def test_dashboard_and_every_navigation_page():
+def test_single_page_and_all_details():
     app = fresh_app()
     reference = json.loads((PHASE15 / "outputs/evaluation/pipeline_summary.json").read_text(encoding="utf-8"))
     assert not app.exception
+    assert app.button[0].label == "Beranda"
+    assert all("Aqualab Studio" not in block.proto.body for block in app.get("html"))
+    assert list(MENUS) == [m.label for m in app.menu_button]
+    assert sum(s.label == "ID window" for s in app.selectbox) == 1
+    assert not app.expander
+    assert any("Data tabular" in block.proto.body for block in app.get("html"))
+    for group in MENUS.values():
+        for key in group:
+            open_detail(app, key)
+    open_detail(app, "qc")
     assert str(reference["experiment"]["valid_windows"]) == widget(app.metric, "Window valid").value
     assert str(reference["quality_control"]["records_before"]) == widget(app.metric, "Data awal").value
     assert str(reference["quality_control"]["records_after"]) == widget(app.metric, "Data bersih").value
+    assert not any(s.label == "ID window" for s in app.selectbox)
     assert str(reference["quality_control"]["segments"]) == widget(app.metric, "Segmen kontinu").value
-    for page in ["Dataset dan QC", "Deret waktu", "Transformasi GASF", "Citra RGB", "Segmentasi K-Means",
-                 "Fitur GLCM", "Evaluasi", "Demonstrasi UAS", "Dashboard"]:
-        navigate(app, page)
-    widget(app.button, "Mulai Demonstrasi").click().run()
-    assert app.session_state["navigation"] == "Demonstrasi UAS"
+
+
+def test_window_boundaries_and_return_from_evaluation():
+    app = fresh_app()
+    ids = pd.read_csv(PHASE15 / "data/processed/window_metadata.csv").window_id
+    for edge, disabled, enabled, adjacent in [
+        (0, "Sebelumnya", "Berikutnya", 1), (-1, "Berikutnya", "Sebelumnya", -2)
+    ]:
+        widget(app.selectbox, "ID window").set_value(ids.iloc[edge]).run()
+        assert widget(app.button, disabled).disabled
+        widget(app.button, enabled).click().run()
+        assert widget(app.selectbox, "ID window").value == ids.iloc[adjacent]
+    open_detail(app, "samples")
+    assert not any(s.label == "ID window" for s in app.selectbox)
+    widget(app.button, "Beranda").click().run()
+    assert not app.exception
+    assert widget(app.selectbox, "ID window").value == ids.iloc[-2]
+
+
+def test_data_upload_mode_and_back():
+    app = fresh_app()
+    widget(app.radio, "Sumber CSV").set_value("Unggah CSV").run()
+    assert not app.exception and len(app.get("file_uploader")) == 1
+    assert "Pilih CSV" in app.info[0].value
+    widget(app.radio, "Sumber CSV").set_value("Dataset lokal").run()
+    assert not app.exception and widget(app.selectbox, "ID window").value
 
 
 def test_dataset_reuse_and_window_controls():
-    app = navigate(fresh_app(), "Dataset dan QC")
-    widget(app.button, "Jalankan analisis").click().run()
+    app = fresh_app()
+    widget(app.button, "Jalankan Analisis").click().run()
     assert not app.exception and app.success
     assert "Analisis siap ditinjau" in app.success[0].value
     assert app.session_state["active_run"][1].root == PHASE15
-    navigate(app, "Deret waktu")
     metadata = pd.read_csv(PHASE15 / "data/processed/window_metadata.csv")
     one = metadata.iloc[21]
     widget(app.selectbox, "ID window").set_value(one.window_id).run()
-    assert widget(app.metric, "Rerata DO").value == f"{format_value(one.do_mean, 3)} mg/L"
-    navigate(app, "Citra RGB")
+    assert any(f"{format_value(one.do_mean, 3)} mg/L" in b.proto.body for b in app.get("html"))
+    open_detail(app, "gasf")
     assert widget(app.selectbox, "ID window").value == one.window_id
-    navigate(app, "Segmentasi K-Means")
+    open_detail(app, "segmentation")
     widget(app.selectbox, "K untuk melihat peta label dan centroid").set_value(4).run()
     assert not app.exception
     metrics = pd.read_csv(PHASE15 / "outputs/segmentation/segmentation_metrics.csv")
     record = metrics.loc[metrics.window_id.eq(one.window_id) & metrics.k.eq(4)].iloc[0]
     assert widget(app.metric, "Silhouette").value == format_value(record.silhouette)
     assert widget(app.metric, "Davies–Bouldin").value == format_value(record.davies_bouldin)
+    open_detail(app, "centroids")
     widget(app.toggle, "Bandingkan semua K").set_value(True).run()
     expected = metrics[metrics.window_id.eq(one.window_id)].silhouette
     np.testing.assert_allclose(app.dataframe[0].value.Silhouette, expected)
 
 
 def test_glcm_selectors_and_na_match_cli():
-    app = navigate(fresh_app(), "Fitur GLCM")
+    app = open_detail(fresh_app(), "glcm")
     data = pd.read_csv(PHASE15 / "outputs/features/glcm_per_angle.csv")
     example = data.loc[data.source.eq("rgb_grayscale") & ~data.correlation_valid & data.angle_degrees.eq(90)].iloc[0]
     widget(app.selectbox, "ID window").set_value(example.window_id).run()
+    open_detail(app, "grayscale")
     widget(app.selectbox, "Representasi GLCM").set_value(example.source).run()
     widget(app.selectbox, "Sudut GLCM").set_value(int(example.angle_degrees)).run()
     assert not app.exception
-    shown = app.dataframe[0].value.set_index("Fitur")["Nilai"]
-    assert shown["Correlation terkoreksi"] == "N/A"
-    assert shown["Energy UTS"] == format_value(example.energy_uts)
-    assert shown["Homogeneity UTS"] == format_value(example.homogeneity_uts)
+    shown = app.dataframe[0].value.set_index("Fitur")["90°"]
+    assert shown["Correlation"] == "N/A"
+    assert shown["Energy"] == format_value(example.energy_uts)
+    assert shown["Homogeneity"] == format_value(example.homogeneity_uts)
+    open_detail(app, "glcm")
+    main = app.dataframe[0].value.set_index("Fitur")
+    assert list(main.columns) == ["0°", "45°", "90°", "135°", "Rata-rata"]
+    expected = data.loc[data.source.eq("segmented_labels_k3") & data.window_id.eq(example.window_id)]
+    means = pd.read_csv(PHASE15 / "outputs/features/glcm_mean_features.csv")
+    mean = means.loc[means.source.eq("segmented_labels_k3") & means.window_id.eq(example.window_id)].iloc[0]
+    for name, field in [("Contrast", "contrast"), ("Correlation", "correlation_corrected"),
+                        ("Energy", "energy_uts"), ("Homogeneity", "homogeneity_uts")]:
+        for obs in expected.itertuples():
+            assert main.at[name, f"{obs.angle_degrees}°"] == format_value(getattr(obs, field))
+        assert main.at[name, "Rata-rata"] == format_value(mean[field])
 
 
 def test_evaluation_controls_reference_tables():
-    app = navigate(fresh_app(), "Evaluasi")
+    app = open_detail(fresh_app(), "evaluation")
+    totals = app.dataframe[0].value
+    open_detail(app, "samples")
     widget(app.selectbox, "Kelompok evaluasi K-Means").set_value("500").run()
     widget(app.selectbox, "Sumber fitur").set_value("centroid_grayscale_k3").run()
     widget(app.selectbox, "Statistik DO").set_value("do_min").run()
@@ -117,6 +163,10 @@ def test_evaluation_controls_reference_tables():
     widget(app.selectbox, "Fitur untuk perbandingan tiga skema").set_value("correlation_corrected").run()
     assert not app.exception
     assert app.dataframe[0].value["Window"].tolist() == [500] * 3
+    scores = pd.read_csv(PHASE15 / "outputs/evaluation/kmeans_summary.csv")
+    total = scores[scores.subset.eq("all")]
+    np.testing.assert_allclose(totals["Silhouette ↑"], total.silhouette_mean)
+    np.testing.assert_allclose(totals["Davies–Bouldin ↓"], total.davies_bouldin_mean)
     frame = pd.read_csv(PHASE15 / "outputs/evaluation/glcm_do_correlations.csv")
     matching = frame.loc[frame.source.eq("centroid_grayscale_k3") & frame.do_statistic.eq("do_min") &
                          frame.feature.eq("correlation_corrected")]
@@ -153,16 +203,39 @@ def test_browser_run_matches_phase15_when_available():
             assert (reference / folder / name).read_bytes() == (revised / folder / name).read_bytes()
 
 
-
-
 def test_demo_examples_show_actual_do_and_quantiles():
-    app = navigate(fresh_app(), "Demonstrasi UAS")
+    app = fresh_app()
     samples = pd.read_csv(PHASE15 / "outputs/evaluation/observed_do_examples.csv")
     assert len(samples) >= 2
     for sample in samples.itertuples():
         widget(app.button, sample.category).click().run()
         assert widget(app.selectbox, "ID window").value == sample.window_id
         assert not app.exception
-        assert f"{sample.window_id} · rerata DO {format_value(sample.actual_do, 3)} mg/L" in [
-            item.value for item in app.subheader
-        ]
+        assert any(f"{format_value(sample.actual_do, 3)} mg/L" in b.proto.body for b in app.get("html"))
+
+
+def test_home_window_and_aggregate_scopes():
+    app = fresh_app()
+    samples = pd.read_csv(PHASE15 / "outputs/evaluation/observed_do_examples.csv")
+    features = pd.read_csv(PHASE15 / "outputs/features/glcm_mean_features.csv")
+    results = pd.read_csv(PHASE15 / "outputs/evaluation/glcm_do_correlations.csv")
+    sample_r = results.loc[
+        results.sampling.eq("overlapping") & results.source.eq("segmented_labels_k3")
+        & results.feature.eq("homogeneity_uts") & results.do_statistic.eq("do_mean")
+    ].iloc[0]
+    with np.load(PHASE15 / "data/processed/windows.npz") as windows:
+        for sample in samples.itertuples():
+            widget(app.selectbox, "ID window").set_value(sample.window_id).run()
+            assert not app.exception
+            story = next(x.proto.body for x in app.get("html") if 'class="workflow"' in x.proto.body)
+            assert story.count("data:image/svg+xml;base64,") == 3
+            values = windows["values"][list(windows["window_ids"]).index(sample.window_id)]
+            rows = story.split("<tbody>")[1].split("</tbody>")[0].split("<tr>")[1:]
+            assert len(rows) == len(values)
+            for row, record in zip(rows, values, strict=True):
+                assert "".join(f"<td>{format_value(v, 3)}</td>" for v in record) in row
+            feature = features.loc[features.window_id.eq(sample.window_id)
+                                   & features.source.eq("segmented_labels_k3")].iloc[0]
+            assert f"<td>Homogeneity</td><td>{format_value(feature.homogeneity_uts)}</td>" in story
+            assert (f"<td>Homogeneity</td><td>{format_value(sample_r.pearson_r)}</td>"
+                    f"<td>{format_value(sample_r.spearman_r)}</td>") in story

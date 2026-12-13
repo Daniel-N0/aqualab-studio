@@ -2,11 +2,13 @@
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1Gcbt9wFmp6X4xQ4MIvSV5ZOFBpUCbf1j) · [Lihat notebook beserta hasil eksekusi](https://colab.research.google.com/drive/1Gcbt9wFmp6X4xQ4MIvSV5ZOFBpUCbf1j)
 
-**Aqualab Studio** menghubungkan grafik kualitas air dengan citra dan tekstur yang berasal dari rentang waktu yang sama. Pilih satu *window* untuk menelusuri perubahan oksigen terlarut (DO), temperatur, dan pH, lalu lihat bagaimana pola itu muncul pada citra RGB sebelum dan sesudah segmentasi.
+**Aqualab Studio** mengubah data tabular oksigen terlarut (DO), temperatur, dan pH menjadi citra RGB. Beranda memperlihatkan bagaimana 24 pengamatan berjarak lima menit membentuk satu citra, bagaimana K-Means mengelompokkan pikselnya, dan bagaimana fitur tekstur GLCM berkaitan dengan rerata DO terukur.
 
-[Mulai di komputer](#menjalankan-aqualab-studio) · [Notebook mandiri](notebooks/PCD_GASF_Analisis_DO.ipynb) · [Panduan Colab](COLAB_EXECUTION_GUIDE.md) · [Hasil Fase 15](runs/phase15/outputs/evaluation/)
+[Menjalankan aplikasi](#menjalankan-aqualab-studio) · [Panduan dan tangkapan layar](#menelusuri-hasil) · [Notebook mandiri](notebooks/PCD_GASF_Analisis_DO.ipynb) · [Panduan Colab](COLAB_EXECUTION_GUIDE.md) · [Hasil Fase 15](#hasil-fase-15)
 
-![Beranda Aqualab Studio Concept C dengan grafik DO per segmen dan contoh citra W0378](assets/aqualab-studio.jpg)
+![Beranda dengan enam panel dari data sensor hingga korelasi fitur GLCM dengan rerata DO](assets/aqualab-studio.jpg)
+
+*Contoh W0724, 9 April 2026 pukul 14.55–16.50, dengan Preview kontras dan K=3. Panel 01–05 mengikuti window yang dipilih. Panel 06 merangkum korelasi pada seluruh 751 window.*
 
 ## Menjalankan Aqualab Studio
 
@@ -27,11 +29,34 @@ uv sync --locked --python 3.13.0
 uv run --offline --locked streamlit run app.py
 ~~~
 
-Buka URL lokal yang dicetak Streamlit, biasanya [127.0.0.1:8501](http://127.0.0.1:8501/). Beranda seharusnya menampilkan **751 window**. Klik **Mulai Demonstrasi**, pilih **DO relatif rendah**, lalu buka **Fitur GLCM**. ID window tetap sama saat berpindah halaman.
+Buka alamat yang ditampilkan Streamlit, biasanya [127.0.0.1:8501](http://127.0.0.1:8501/). Dengan lingkungan referensi, Beranda langsung membuka [W0376](assets/gui/beranda.png) dari **Eksperimen Fase 15**.
 
-Sembilan halaman tersedia melalui satu entri, `app.py`. Beranda, Dataset & QC, dan Time Series menampilkan data sumber. Transformasi GASF, Citra RGB, Segmentasi K-Means, dan Fitur GLCM memperlihatkan tiap tahap. Evaluasi dan Demonstrasi merangkum hasil.
+## Menelusuri hasil
 
-**Jika hasil belum terbuka**, periksa `uv run --locked python --version`. Proyek mendeklarasikan Python 3.12–3.14, tetapi [pemeriksaan identitas](src/demo_workspace.py) mencakup versi hingga patch, versi pustaka, byte CSV, konfigurasi dan kode pipeline. Gunakan Python 3.13.0 untuk mereplikasi lingkungan referensi. Untuk lingkungan lain atau CSV sendiri, buka **Dataset & QC → Jalankan analisis**. Hasil baru disimpan terpisah di `runs/gui/`. Jangan menyimpan ulang CSV asli melalui editor spreadsheet.
+1. Klik **Variasi DO tertinggi** di Beranda untuk membuka W0724 seperti pada gambar utama. Gunakan panah atau ketik ID window untuk berpindah. Gulir tabel **Data tabular** untuk melihat seluruh 24 baris.
+2. Cocokkan perubahan pada tiga grafik dengan kanal merah (DO), hijau (temperatur), dan biru (pH). Setiap grafik memiliki skala vertikal sendiri. **Preview kontras** membantu melihat pola tanpa mengubah piksel yang dianalisis. Pilih **Intensitas asli** untuk melihat warna sumber.
+3. Buka [menu di bagian atas](assets/gui/menu.png) dan pilih submenu untuk mengganti isi halaman. ID window tetap sama saat berpindah antartahap. **Kontrol kualitas** dan **Evaluasi** merangkum dataset.
+4. Di **Segmentasi → Hasil K-Means**, bandingkan K=2, 3, dan 4. **Simpan hasil** mengikuti mode tampilan. Untuk memperoleh PNG sumber, gunakan **Transformasi → Normalisasi dan GASF → Unduh PNG asli**. Beranda dan GLCM utama tetap memakai K=3.
+
+### Galeri tampilan
+
+Klik nama submenu untuk melihat tangkapan layar. Semua contoh per window menggunakan W0724. Pada tampilan **Centroid dan perbandingan K**, K=4 dipilih untuk memeriksa centroid sambil membandingkan ketiga nilai K.
+
+| Menu | Tampilan pertama | Tampilan kedua |
+|---|---|---|
+| Data & QC | [Deret waktu](assets/gui/deret-waktu.png) | [Kontrol kualitas](assets/gui/kontrol-kualitas.png) |
+| Transformasi | [Normalisasi dan GASF](assets/gui/gasf.png) | [Kanal RGB dan histogram](assets/gui/kanal-rgb.png) |
+| Segmentasi | [Hasil K-Means](assets/gui/k-means.png) | [Centroid dan perbandingan K](assets/gui/centroid.png) |
+| GLCM | [Peta label dan fitur](assets/gui/glcm.png) | [Pembanding grayscale](assets/gui/grayscale.png) |
+| Evaluasi | [Ringkasan hasil](assets/gui/evaluasi.png) | [Subset dan sensitivitas](assets/gui/sensitivitas.png) |
+
+### Memilih dataset
+
+Buka [Dataset](assets/gui/dataset.png) di kanan atas untuk beralih antara **Dataset lokal** dan **Unggah CSV**. Gunakan CSV dengan struktur kolom yang sama seperti [data sumber](data/source/aggregated_data%20%281%29.csv). Aplikasi memeriksa data sebelum mengaktifkan **Jalankan Analisis**.
+
+- **Gunakan hasil tersimpan** muncul jika hasil cocok dengan data dan lingkungan aktif. Biarkan tercentang untuk membuka hasil tanpa menghitung ulang.
+- Jika hasil referensi belum terbuka, periksa `uv run --locked python --version`. Proyek mendukung Python 3.12–3.14. [Pemeriksaan identitas](src/demo_workspace.py) mencakup versi Python hingga patch, versi pustaka, byte CSV, konfigurasi, dan kode pipeline. Gunakan Python 3.13.0 dan pertahankan CSV asli tanpa menyimpan ulang lewat editor spreadsheet.
+- Untuk CSV baru atau perhitungan ulang, pilih **Jalankan Analisis** setelah data lolos pemeriksaan. Hapus centang **Gunakan hasil tersimpan** jika ingin menghitung ulang hasil yang sudah tersedia. Aplikasi menyimpan hasil baru secara terpisah di `runs/gui/`.
 
 ## Data dan atribusi
 
@@ -81,7 +106,7 @@ flowchart TD
 
 ### Sebelum dan sesudah segmentasi
 
-Pada W0378, panel paling kiri menunjukkan RGB GASF asli. Tiga panel berikutnya mengganti setiap piksel dengan warna centroid kelompoknya. Pratinjau kontras di aplikasi hanya mengubah tampilan. Pengukuran menggunakan intensitas asli.
+Gambar hasil eksperimen berikut menggunakan W0378. Panel paling kiri menunjukkan RGB GASF asli. Tiga panel berikutnya mengganti setiap piksel dengan warna centroid kelompoknya. Pratinjau kontras di aplikasi hanya mengubah tampilan. Pengukuran menggunakan intensitas asli.
 
 ![RGB asli W0378 diikuti rekonstruksi K=2, K=3 dan K=4](runs/phase15/outputs/segmentation/segment_results.png)
 

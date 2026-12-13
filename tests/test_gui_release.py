@@ -12,7 +12,7 @@ from src.gui_science import (
     CLUSTER_RGB, contrast_preview, demo_candidates, display_limits, gray_preview,
     label_colors, nearest_png, preview_bounds, timeline_chart, timeline_frame, window_label,
 )
-from test_gui import PHASE15, PROJECT, fresh_app, navigate, widget
+from test_gui import PHASE15, PROJECT, fresh_app, open_detail, widget
 
 
 def test_timeline_retains_actual_timestamps_and_splits_segments():
@@ -89,7 +89,7 @@ def test_demo_extremes_break_ties_by_window_id():
 
 
 def test_window_endpoints_and_scoped_preview_state():
-    app = navigate(fresh_app(), "Citra RGB")
+    app = open_detail(fresh_app(), "pixels")
     records = pd.read_csv(PHASE15 / "data/processed/window_metadata.csv")
     first, last = records.iloc[0], records.iloc[-1]
     selector = widget(app.selectbox, "ID window")
@@ -98,14 +98,14 @@ def test_window_endpoints_and_scoped_preview_state():
     assert widget(app.button, "Sebelumnya").disabled
     widget(app.button, "Berikutnya").click().run()
     assert widget(app.selectbox, "ID window").value == records.window_id.iloc[1]
-    widget(app.radio, "Mode tampilan citra").set_value("Preview kontras").run()
-    navigate(app, "Transformasi GASF")
+    widget(app.radio, "Mode tampilan kanal").set_value("Preview kontras").run()
+    widget(app.button, "Beranda").click().run()
     assert widget(app.selectbox, "ID window").value == records.window_id.iloc[1]
     widget(app.selectbox, "ID window").set_value(last.window_id).run()
     assert widget(app.button, "Berikutnya").disabled
-    navigate(app, "Citra RGB")
+    open_detail(app, "pixels")
     assert widget(app.selectbox, "ID window").value == last.window_id
-    assert widget(app.radio, "Mode tampilan citra").value == "Preview kontras"
+    assert widget(app.radio, "Mode tampilan kanal").value == "Preview kontras"
 
 
 def test_research_integrity_against_release_snapshot():
